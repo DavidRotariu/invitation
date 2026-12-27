@@ -231,7 +231,7 @@ function drawCard(g) {
   const middle = pips ? pips.map(([x, y]) => y > 140 ? `<g ${flip}>${suit(200 - x, 280 - y, 32)}</g>` : suit(x, y, 32)).join("")
     : g.rank === "A" ? `<path stroke="${ink}" stroke-width="1" fill="none" d="${rays}"/><circle cx="100" cy="140" r="45" fill="none" stroke="${ink}"/>${suit(100, 140, 70)}`
     : `<path stroke="${ink}" stroke-width=".9" fill="none" d="${rays}"/><circle cx="100" cy="140" r="45" fill="#fbf4e2" stroke="${ink}" stroke-width="1.500"/><circle cx="100" cy="140" r="41" fill="none" stroke="#b08a3e"/>
-       <text x="100" y="163" text-anchor="middle" font-size="64">${g.rank}</text>
+       ${g.rank === "K" ? `<text x="100" y="155" text-anchor="middle" font-size="44">R</text><g fill="${INK}"><use href="#spades" x="62" y="130" width="21" height="21"/><use href="#spades" x="117" y="130" width="21" height="21"/></g>` : `<text x="100" y="163" text-anchor="middle" font-size="64">${g.rank}</text>`}
        ${[`transform="translate(0 -18)"`, `transform="rotate(180 100 140) translate(0 -18)"`].map(t => `<g ${t}><path d="${crown}" fill="#b08a3e" stroke="${INK}" stroke-width="1.300" stroke-linejoin="round"/><path d="M78 87H122" stroke="${INK}" stroke-width=".8"/></g>`).join("")}`;
   $("#card").innerHTML = `<svg viewBox="0 0 200 280" role="img" aria-label="Cartea dumneavoastră de joc: ${cardName(g)}"><rect x=".7" y=".7" width="198.600" height="278.600" rx="12" fill="#fbf4e2" stroke="${INK}" stroke-width="1.400"/>
     <rect x="40" y="26" width="120" height="228" fill="none" stroke="${INK}" stroke-width=".8"/><rect x="43" y="29" width="114" height="222" fill="none" stroke="#b08a3e" stroke-width=".8"/>
@@ -518,6 +518,15 @@ const HABITS = [
   ruffle,
   tl => tl.to("#tail", { rotation: 7, duration: .1, ease: "power2.out" }).to("#tail", { rotation: -5, duration: .1 }).to("#tail", { rotation: 0, duration: .5, ease: "elastic.out(1,.4)" })
 ];
+function hop(tl) {
+  tl.addLabel("crouch").to("#torso", { yPercent: 3.200, duration: .12, ease: "power2.out" }).to("#legs", { scaleY: .82, duration: .12, ease: "power2.out" }, "<").call(wingsOpen, [true])
+    .set("#nearWing,#farWing", { scaleY: .5, rotation: -40 }).addLabel("up")
+    .to("#torso,#legs", { yPercent: 0, scaleY: 1, duration: .1 }, "up").to("#lift", { y: -pw() * .2, duration: .28, ease: "power2.out" }, "up").to("#lift", { y: 0, duration: .24, ease: "power2.in" }, "up+=.3");
+  beat(tl, tl.labels.up, .26); beat(tl, tl.labels.up + .26, .26);
+  tl.addLabel("down", "up+=.54").call(wingsOpen, [false], "down").call(play, ["land"], "down")
+    .to("#torso", { yPercent: 2.400, duration: .09, ease: "power2.out" }, "down").to("#legs", { scaleY: .86, duration: .09 }, "down")
+    .to("#torso,#legs", { yPercent: 0, scaleY: 1, duration: .4, ease: "back.out(2.5)" }, "down+=.09");
+}
 function ruffle(tl) {
   return tl.to("#torso", { scaleX: 1.050, scaleY: 1.035, duration: .22, ease: "power2.out" }).to("#ruff", { opacity: 1, duration: .1 }, "<")
     .to("#wingFolded", { rotation: 5, scaleY: 1.050, duration: .07, repeat: 7, yoyo: true, ease: "sine.inOut" }, "<.06")
@@ -678,8 +687,8 @@ const lampSpot = () => ({ x: narrow() ? innerWidth : innerWidth * .8 - $("#flyer
 
 function fillLetter() {
   $("#dearName").textContent = guest.name;
-  $("#message").textContent = guest.message;
-  $("#enclosed").textContent = `Alăturat găsiți o carte de joc (${cardName(guest)}), pe care o puteți păstra. Porumbelul și-a primit plata în avans și așteaptă răspunsul mai jos.`;
+  const words = guest.message || "", ready = words && !words.startsWith("[Mesaj personal pentru");
+  $("#message").textContent = ready ? words : ""; $("#message").hidden = !ready;
   drawCard(guest);
   reader.hidden = false; reader.scrollTop = 0; letter.style.minHeight = "";
   letter.style.minHeight = Math.ceil(letter.offsetHeight / 3) * 3 + "px";       // three equal folds
@@ -800,7 +809,7 @@ function reading() {
   gsap.set("#stage,#sheet,#rig", { visibility: "hidden" }); gsap.set("#slip", { clearProps: "all" });
   setStep("reading"); $("#again").hidden = false; document.body.dataset.ready = "";
   reader.focus({ preventScroll: true });
-  say(`Scrisoarea este deschisă. Convocare oficială la seara de jocuri, pentru ${guest.name}.`);
+  say(`Scrisoarea este deschisă. Invitație oficială la seara de jocuri, pentru ${guest.name}.`);
   idle();
 }
 
@@ -813,15 +822,7 @@ $("#pigeon").addEventListener("click", () => {
   const tl = idleTl = gsap.timeline({ onComplete: idle });
   rand([
     // startled hop, wings and all
-    () => {
-      tl.to("#torso", { yPercent: 3.200, duration: .12, ease: "power2.out" }).to("#legs", { scaleY: .82, duration: .12, ease: "power2.out" }, "<").call(wingsOpen, [true])
-        .set("#nearWing,#farWing", { scaleY: .5, rotation: -40 }).addLabel("up")
-        .to("#torso,#legs", { yPercent: 0, scaleY: 1, duration: .1 }, "up").to("#lift", { y: -pw() * .2, duration: .28, ease: "power2.out" }, "up").to("#lift", { y: 0, duration: .24, ease: "power2.in" }, "up+=.3");
-      beat(tl, tl.labels.up, .26); beat(tl, tl.labels.up + .26, .26);
-      tl.addLabel("down", "up+=.54").call(wingsOpen, [false], "down").call(play, ["land"], "down")
-        .to("#torso", { yPercent: 2.400, duration: .09, ease: "power2.out" }, "down").to("#legs", { scaleY: .86, duration: .09 }, "down")
-        .to("#torso,#legs", { yPercent: 0, scaleY: 1, duration: .4, ease: "back.out(2.5)" }, "down+=.09");
-    },
+    () => hop(tl),
     // affronted: looks away, then back
     () => tl.to("#torso", { rotation: -7, duration: .2, ease: "power3.out" }).to("#head", { scaleX: -1, xPercent: -6, duration: .16, ease: "power2.inOut" }, "<").to("#lid", { scaleY: .75, duration: .1 })
       .to("#head", { scaleX: 1, xPercent: 0, duration: .15, ease: "power2.inOut" }, "+=1").to("#lid", { scaleY: .3, duration: .1 }, "<").to("#torso", { rotation: 0, duration: .3, ease: "sine.inOut" }, "<"),
@@ -849,55 +850,105 @@ $("#again").addEventListener("click", () => {
 /* =====================================================================
    8. THE REPLY: coming or not
    ===================================================================== */
-const reply = { answer: null, foods: new Set() };
-const menu = $("#menu"), bar = $("#menuBar"), summary = $("#summary"), dispatch = $("#dispatch"), outcome = $("#outcome");
+const reply = { refusals: 0, foods: new Set() };
+const menu = $("#menu"), bar = $("#menuBar"), summary = $("#summary"), dispatch = $("#dispatch");
 const LIFTED = { y: -70, opacity: 0, rotation: 8 }, RESTING = { y: -22, opacity: 1, rotation: 0 };
+const QUESTION = "Vii, da?", ACCEPTED = "Excelent. Ne prefacem că n-am avut emoții.";
+const REFUSED = [
+  "Sigur?",
+  "Sigur, sigur?",
+  "Ai apăsat din greșeală, nu?",
+  "Mai citește o dată. Scrie că mâncarea este asigurată.",
+  "Și ce faci de Revelion, te uiți la televizor?",
+  "Le-am spus deja tuturor că vii.",
+  "Ți-am pus deja farfuria pe masă.",
+  "Butonul ăsta e decorativ.",
+  "Putem să o ținem așa până la Revelion.",
+  "Bine. Hai că ne-am înțeles."
+];
+const yes = $("#yes"), no = $("#no"), ABSENT = no.querySelector(".mark").innerHTML;
+const givenIn = () => reply.refusals === REFUSED.length;
+let onward = null, flipping = false;                 // onward: the short wait between a yes and the bakery
 
 function clearReply() {
-  reply.answer = null; reply.foods.clear();
-  outcome.hidden = true; menu.hidden = bar.hidden = true; menu.scrollTop = 0;
-  document.querySelectorAll(".stamp").forEach(b => { b.setAttribute("aria-pressed", false); gsap.killTweensOf(b.querySelectorAll(".pad>*")); });
-  gsap.set(".stamper", RESTING); gsap.set(".mark", { opacity: 0, scale: 1, rotation: -8 }); gsap.set(".under", { opacity: .55, scale: 1.150 });
+  reply.refusals = 0; reply.foods.clear();
+  menu.hidden = bar.hidden = true; menu.scrollTop = 0;
   document.querySelectorAll(".food").forEach(f => f.setAttribute("aria-pressed", false));
-  tally();
+  askSlip(); tally();
+}
+/* The slip as it stands: the current line, dry stamps, buttons at their current size. */
+function askSlip() {
+  if (onward) onward.kill(); onward = null; flipping = false;
+  [yes, no].forEach(b => { if (b.motion) b.motion.kill(); });
+  gsap.killTweensOf([yes, no, "#slip"]); gsap.set("#slip", { x: 0, y: 0, scale: 1 }); gsap.set(no, { rotationY: 0 });
+  gsap.set(".stamper", { ...RESTING, scaleY: 1 }); gsap.set(".mark", { opacity: 0, scale: 1, rotation: -8 }); gsap.set(".under", { opacity: .55, scale: 1.150 });
+  setLine(reply.refusals ? REFUSED[reply.refusals - 1] : QUESTION);
+  turnNo(); sizeButtons(0);
+}
+function turnNo() {
+  no.lastElementChild.textContent = givenIn() ? "Bine, vin" : "Nu pot";
+  no.querySelector(".mark").innerHTML = givenIn() ? yes.querySelector(".mark").innerHTML : ABSENT;
+}
+function sizeButtons(duration) {
+  gsap.to(yes, { scale: 1 + reply.refusals * .015, duration });
+  gsap.to(no, { scale: givenIn() ? 1 : 1 - reply.refusals * .02, duration });
+}
+/* One thud. A yes leaves its ink; a no never quite takes. */
+function stampDown(btn, stays) {
+  const part = c => btn.querySelector(c);
+  if (btn.motion) btn.motion.kill();
+  if (calm()) { play("stamp"); if (stays) { gsap.set(part(".stamper"), LIFTED); gsap.set(part(".under"), { opacity: 0 }); gsap.to(part(".mark"), { opacity: .9, duration: .25 }); } return; }
+  const tl = btn.motion = gsap.timeline();
+  tl.to(part(".stamper"), { y: -46, rotation: -4, scaleY: 1, opacity: 1, duration: .2, ease: "power2.out" }, 0).to(part(".under"), { opacity: .3, scale: 1.350, duration: .2 }, 0)
+    .to(part(".stamper"), { y: 8, rotation: 0, duration: .13, ease: "power3.in" }, .22).to(part(".under"), { opacity: .9, scale: .95, duration: .13, ease: "power3.in" }, .22)
+    .call(play, ["stamp"], .34).set(part(".mark"), { opacity: .9 }, .35)
+    .to(part(".stamper"), { scaleY: .93, transformOrigin: "50% 100%", duration: .06 }, .35).to(part(".stamper"), { scaleY: 1, duration: .16 }, .43)
+    .to("#slip", { y: 3, scale: .994, duration: .06, ease: "power2.out" }, .35).to("#slip", { y: 0, scale: 1, duration: .5, ease: "elastic.out(1,.4)" }, .41);
+  if (stays) return tl.to(part(".stamper"), { ...LIFTED, duration: .42, ease: "power2.in" }, .62).to(part(".under"), { opacity: 0, scale: 1.500, duration: .3 }, .62);
+  tl.to("#slip", { keyframes: { x: [0, -6, 5, -4, 2, 0] }, duration: .4, ease: "none" }, .35)
+    .to(part(".stamper"), { ...RESTING, duration: .35, ease: "power2.out" }, .62).to(part(".under"), { opacity: .55, scale: 1.150, duration: .35 }, .62).to(part(".mark"), { opacity: 0, duration: .4 }, .66);
+  tl.timeScale(1.800);
+}
+/* The word joiner keeps "ne-am" on one line. */
+function setLine(text) { $("#slipTitle").textContent = text.replace(/-/g, "-\u2060"); }
+function showLine(text) {
+  setLine(text);
+  $("#slip").scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
 }
 $("#stamps").addEventListener("click", e => {
   const btn = e.target.closest(".stamp");
-  if (!btn || step !== "reading" || reply.answer === btn.dataset.answer) return;
-  reply.answer = btn.dataset.answer;
-  const attending = reply.answer === "attend", quick = calm() ? 0 : 1;
-  document.querySelectorAll(".stamp").forEach(b => {
-    const on = b === btn, part = c => b.querySelector(c), all = b.querySelectorAll(".pad>*");
-    b.setAttribute("aria-pressed", on); gsap.killTweensOf(all);
-    if (!on) {                                   // the other answer: its ink fades and its stamp comes back
-      gsap.to(part(".mark"), { opacity: 0, duration: .3 * quick }); gsap.to(part(".stamper"), { ...RESTING, duration: .45 * quick, ease: "power2.out" });
-      gsap.to(part(".under"), { opacity: .55, scale: 1.150, duration: .45 * quick }); return;
-    }
-    if (!quick) { gsap.set(part(".stamper"), LIFTED); gsap.set(part(".under"), { opacity: 0 }); gsap.fromTo(part(".mark"), { opacity: 0 }, { opacity: .9, duration: .25 }); return; }
-    gsap.timeline()
-      .to(part(".stamper"), { y: -46, rotation: -4, duration: .2, ease: "power2.out" }, 0).to(part(".under"), { opacity: .3, scale: 1.350, duration: .2 }, 0)
-      .to(part(".stamper"), { y: 8, rotation: 0, duration: .13, ease: "power3.in" }, .22).to(part(".under"), { opacity: .9, scale: .95, duration: .13, ease: "power3.in" }, .22)
-      .call(play, ["stamp"], .34).set(part(".mark"), { opacity: .9 }, .35)
-      .to(part(".stamper"), { scaleY: .93, transformOrigin: "50% 100%", duration: .06 }, .35).to(part(".stamper"), { scaleY: 1, duration: .16 }, .43)
-      .to("#slip", { y: 3, scale: .994, duration: .06, ease: "power2.out" }, .35).to("#slip", { y: 0, scale: 1, duration: .5, ease: "elastic.out(1,.4)" }, .41)
-      .to(part(".stamper"), { ...LIFTED, duration: .42, ease: "power2.in" }, .62).to(part(".under"), { opacity: 0, scale: 1.500, duration: .3 }, .62);
-  });
-  $("#outcomeLine").textContent = attending ? "Splendid. Bucătăria a fost pusă în alertă."
-    : "Vestea a fost primită cu demnitate. Vom simți lipsa, iar porumbelul promite discreție.";
-  $("#proceed").textContent = attending ? "Spre brutărie" : "Sigilează răspunsul";
-  outcome.hidden = false;
-  say((attending ? "Ați ales: Voi fi acolo. " : "Ați ales: Nu pot ajunge. ") + $("#outcomeLine").textContent);
-  gsap.delayedCall(.75 * quick, () => { if (step === "reading") $("#proceed").scrollIntoView({ block: "end", behavior: quick ? "smooth" : "auto" }); });
-  if (quick) {
-    gsap.fromTo(outcome, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .4, delay: .6, ease: "power2.out" });
-    stopIdle();
-    idleTl = gsap.timeline({ onComplete: idle, delay: .4 });
-    if (attending) idleTl.to("#neck", { rotation: 18, duration: .16, ease: "power2.inOut" }).to("#neck", { rotation: 0, duration: .25, ease: "back.out(2)" }).to("#neck", { rotation: 14, duration: .15, ease: "power2.inOut" }).to("#neck", { rotation: 0, duration: .3, ease: "back.out(2)" });
-    else idleTl.to("#neck", { rotation: 26, duration: .8, ease: "power2.inOut" }).to("#head", { rotation: 20, duration: .8, ease: "power2.inOut" }, .12).to("#lid", { scaleY: .8, duration: .5 }, .3).to("#torso", { rotation: 5, duration: .8, ease: "sine.inOut" }, .1).to("#tail", { rotation: -10, duration: .8, ease: "sine.inOut" }, .2)
-      .to("#neck,#head,#torso,#tail", { rotation: 0, duration: .9, ease: "sine.inOut" }, "+=1.6").to("#lid", { scaleY: .3, duration: .4 }, "<");
-  }
+  if (!btn || step !== "reading" || onward || flipping) return;
+  btn === no && !givenIn() ? refuse() : accept(btn);
 });
-$("#proceed").addEventListener("click", () => { if (step === "reading") reply.answer === "attend" ? openMenu() : sealReply(); });
+function refuse() {
+  reply.refusals++;
+  const line = REFUSED[reply.refusals - 1];
+  stampDown(no, false); showLine(line); sizeButtons(calm() ? 0 : .3); sulk(reply.refusals / REFUSED.length);
+  if (!givenIn()) return say(line);
+  say(line + " Pe buton scrie acum: Bine, vin.");
+  flipping = true;                                   // a quick double tap must not accept by accident
+  if (calm()) { turnNo(); gsap.delayedCall(.6, () => { flipping = false; }); return; }
+  gsap.timeline({ onComplete: () => { flipping = false; } })
+    .to(no, { rotationY: 90, transformPerspective: 700, duration: .22, ease: "power2.in" }, .5).add(turnNo)
+    .fromTo(no, { rotationY: -90 }, { rotationY: 0, duration: .35, ease: "back.out(1.6)", immediateRender: false });
+}
+function accept(btn) {
+  stampDown(btn, true); showLine(ACCEPTED); say(ACCEPTED); delight();
+  onward = gsap.delayedCall(2.800, openMenu);        // time to read the line
+}
+/* Sinks a little lower with every no, and stays there. */
+function sulk(k) {
+  stopIdle();
+  const duration = calm() ? 0 : .5;
+  idleTl = gsap.timeline({ delay: calm() ? 0 : .16, defaults: { duration, ease: "power2.inOut" } });
+  idleTl.to("#neck", { rotation: 8 + 22 * k }, 0).to("#head", { rotation: 6 + 18 * k }, .05).to("#lid", { scaleY: .4 + .5 * k }, .1).to("#torso", { rotation: 1 + 5 * k }, 0).to("#tail", { rotation: -3 - 11 * k }, .05);
+}
+function delight() {
+  stopIdle();
+  if (calm()) return;
+  idleTl = gsap.timeline({ delay: .3, onComplete: idle });
+  hop(idleTl); hop(idleTl); ruffle(idleTl);
+}
 
 /* =====================================================================
    9. BRUTĂRIA LUI LOIS
@@ -926,7 +977,7 @@ $("#foods").addEventListener("click", e => {
 });
 
 function openMenu() {
-  setStep("unfolding"); $("#again").hidden = true; stopIdle(); delete document.body.dataset.ready;
+  onward = null; setStep("unfolding"); $("#again").hidden = true; stopIdle(); delete document.body.dataset.ready;
   menu.hidden = bar.hidden = false; menu.scrollTop = 0;
   gsap.set(menu, { visibility: "visible", opacity: 1, y: 0 }); gsap.set(bar, { visibility: "visible", y: 0 });
   const H = innerHeight, cards = [...document.querySelectorAll("#foods li")];
@@ -947,44 +998,42 @@ function openMenu() {
   cards.forEach((li, i) => tl.fromTo(li, { y: -46, opacity: 0 }, { y: 0, opacity: 1, duration: .36, ease: "back.out(1.6)" }, 1.050 + i * 1.020 / cards.length));
   if (calm()) { tl.pause(); finish(tl); gsap.fromTo(menu, { opacity: 0 }, { opacity: 1, duration: .25 }); } else main = tl;
 }
-/* Back to the letter, from the menu or from the sealed reply. The answers stay. */
+/* Back to the letter. The chosen dishes stay. */
 function backToLetter() {
-  if (step !== "menu" && step !== "send") return;
+  if (step !== "menu") return;
   stopIdle(); setStep("reading"); carry.on = false;
-  menu.hidden = bar.hidden = dispatch.hidden = true; reader.hidden = false; $("#again").hidden = false; document.body.dataset.ready = "";
+  askSlip(); menu.hidden = bar.hidden = true; reader.hidden = false; $("#again").hidden = false; document.body.dataset.ready = "";
   gsap.set("#stage,#sheet,#rig", { visibility: "hidden" });
   const d = calm() ? 0 : .55;
   gsap.fromTo(reader, { visibility: "visible", y: calm() ? 0 : innerHeight, opacity: 1 }, { y: 0, duration: d, ease: "power3.out" });
   gsap.to("#flyer", { ...perch(), duration: d, ease: "power2.inOut" }); gsap.to("#lantern,#glow", { ...lampSpot(), opacity: 1, duration: d }); gsap.to("#dim", { opacity: .3, duration: d });
   $("#slip").scrollIntoView({ block: "center" });
-  document.querySelector(`.stamp[data-answer=${reply.answer}]`).focus({ preventScroll: true });
+  yes.focus({ preventScroll: true });
   play("paper"); idle();
 }
 $("#back").addEventListener("click", backToLetter);
-$("#change").addEventListener("click", backToLetter);
+$("#change").addEventListener("click", () => {       // from the sealed reply straight back to the shelves
+  if (step !== "send") return;
+  carry.on = false; dispatch.hidden = true; gsap.set("#stage,#sheet,#rig", { visibility: "hidden" }); gsap.set("#dim", { opacity: .3 });
+  openMenu();
+});
 $("#sealReply").addEventListener("click", () => { if (step === "menu") sealReply(); });
 
 /* =====================================================================
    10. SENDING THE REPLY
    ===================================================================== */
-const answerText = () => reply.answer === "attend" ? "Voi fi acolo" : "Nu pot ajunge";
 const foodText = () => chosen().join(", ") || "decide bucătăria";
-function replyText() {
-  const start = `Răspuns oficial de la ${guest.name}: ${answerText()}.`;
-  return reply.answer === "attend" ? `${start} Preferințe culinare: ${foodText()}.` : start;
-}
-const whatsappLink = () => `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(replyText())}`;
+const replyText = () => `Răspuns oficial de la ${guest.name}: Voi fi acolo. Preferințe culinare: ${foodText()}.`;
+const whatsappLink = () => `https://wa.me/?text=${encodeURIComponent(replyText())}`;
 function fillReply(dl) {
   dl.textContent = "";
-  const rows = [["De la", guest.name], ["Răspuns", answerText()]];
-  if (reply.answer === "attend") rows.push(["Preferințe culinare", foodText()]);
-  rows.forEach(([k, v]) => { const div = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; div.append(dt, dd); dl.append(div); });
+  [["De la", guest.name], ["Răspuns", "Voi fi acolo"], ["Preferințe culinare", foodText()]].forEach(([k, v]) => { const div = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; div.append(dt, dd); dl.append(div); });
 }
 
 function sealReply() {
   setStep("sealing"); stopIdle(); delete document.body.dataset.ready; $("#again").hidden = true;
   fillReply(summary.querySelector("dl")); $("#wording").textContent = replyText();
-  const leaving = menu.hidden ? [reader] : [menu, bar], H = innerHeight;
+  const leaving = [menu, bar], H = innerHeight;
   summary.hidden = false; gsap.set(summary, { visibility: "visible" });
   const size = Math.min(1, (H * .84) / summary.scrollHeight);                     // all 22 dishes still fit on a small phone
   gsap.set(summary, { xPercent: -50, yPercent: -50, x: 0, y: 0, scale: 1, maxHeight: "none" });
@@ -1054,18 +1103,25 @@ function dispatchCard(state) {
   $("#sendLink").hidden = !lost; $("#change").hidden = state === "sending" || state === "saved";
   $("#dispatchTitle").focus({ preventScroll: true });      // read aloud, and never lost with the button
 }
-/* True only when the sheet has confirmed the save. Sent as plain text because Apps Script cannot answer a CORS preflight. */
+/* True only when the sheet has confirmed the save. Sent as plain text because Apps Script cannot answer a CORS preflight.
+   Google sometimes drops the connection after saving, so a lost answer is asked for again: a repeat only updates the same row. */
 async function saveReply() {
   if (!CONFIG.replyEndpoint) return false;
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
+  const body = JSON.stringify({ name: guest.name, answer: "attend", foods: chosen() });
   try {
-    const res = await fetch(CONFIG.replyEndpoint, { method: "POST", redirect: "follow", signal: stop.signal, headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ name: guest.name, answer: reply.answer, foods: reply.answer === "attend" ? chosen() : [] }) });
-    const result = await res.json();
-    if (result.saved !== true) console.warn("The reply was not saved:", result.error);
-    return result.saved === true;
-  } catch (err) { console.warn("The reply was not saved:", err.message); return false; }
-  finally { clearTimeout(timer); }
+    for (let tries = 1; ; tries++) {
+      try {
+        const res = await fetch(CONFIG.replyEndpoint, { method: "POST", redirect: "follow", signal: stop.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
+        const result = await res.json();
+        if (result.saved !== true) console.warn("The reply was not saved:", result.error);
+        return result.saved === true;
+      } catch (err) {
+        if (tries === 5 || stop.signal.aborted) { console.warn("The reply was not confirmed:", err.message); return false; }
+        await new Promise(r => setTimeout(r, 700));
+      }
+    }
+  } finally { clearTimeout(timer); }
 }
 $("#sendReply").addEventListener("click", async () => {
   if (step !== "send") return;
@@ -1175,7 +1231,6 @@ function snowfall() {
 /* Warns the host about typing slips in guests.js. */
 function checkGuests() {
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(CONFIG.replyEndpoint)) console.warn("config.js: replyEndpoint is missing or is not a web app URL ending in /exec.");
-  if (!/^[1-9]\d{7,14}$/.test(CONFIG.whatsappNumber)) console.warn("config.js: whatsappNumber is missing or is not digits only in international format.");
   const cards = new Set(), names = new Set();
   GUESTS.forEach(g => {
     if (!RANKS[g.rank] || !SUITS[g.suit]) console.warn(`guests.js: ${g.name} has an unknown card (${g.rank} of ${g.suit}).`);

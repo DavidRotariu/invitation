@@ -7,6 +7,7 @@
   suit     "spades", "hearts", "diamonds" or "clubs"
   message  the personal message, up to about 60 words. Use backticks (`like this`)
            around it, so quotes, apostrophes and line breaks are all allowed.
+           While it is still a "[Mesaj personal pentru ...]" placeholder, the letter leaves it out.
 
   Capitals, extra spaces and diacritics never matter when a guest types a name.
   If two guests share a card or a name, a warning appears in the browser console.

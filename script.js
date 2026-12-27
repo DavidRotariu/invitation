@@ -985,7 +985,7 @@ function openMenu() {
   onward = null; setStep("menu"); $("#again").hidden = true; stopIdle(); delete document.body.dataset.ready;      // "menu" at once: a tap counts before everything has settled
   menu.hidden = bar.hidden = false; menu.scrollTop = 0; menu.focus({ preventScroll: true });
   gsap.set(menu, { visibility: "visible", opacity: 1, y: 0 }); gsap.set(bar, { visibility: "visible", y: 0 });
-  say("Brutăria lui Lois. Alegeți oricâte bunătăți doriți.");
+  say("Brutăria lui Lois. Alegeți tot ce vă place! Puteți lua oricâte bunătăți doriți.");
   const tl = gsap.timeline({ id: "menu", onComplete: () => {
     gsap.set("#shop,#awning,#dusk,.food", { clearProps: "all" });
     reader.hidden = true; idle();

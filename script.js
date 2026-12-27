@@ -141,7 +141,7 @@ function drawChristmas() {
   $(".defs").insertAdjacentHTML("beforeend", `<radialGradient id="warm"><stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset=".35" stop-color="#f7b04a" stop-opacity=".4"/><stop offset="1" stop-color="#f7b04a" stop-opacity="0"/></radialGradient>
     <symbol id="swag" viewBox="0 0 400 130">${bauble(151, 108, 13, "hearts", "#8a1424")}${bauble(262, 106, 11, "spades", "#17301f")}${pine(swag, 170, 17)}${bulbs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#f0c15a" stroke="#7a4a12" stroke-width=".8"/>`).join("")}${holly(200, 76, 58, 0)}${holly(82, 50, 40, 24)}${holly(320, 52, 40, -24)}</symbol>`);
   document.querySelectorAll(".garland").forEach(g => {
-    for (let i = 0; i < 3; i++) g.insertAdjacentHTML("beforeend", `<div><svg viewBox="0 0 400 130"><use href="#swag"/></svg>${light(0)}${light(1)}<svg class="bow" viewBox="0 0 120 110"><use href="#bow"/></svg></div>`);
+    for (let i = 0; i < (g.closest("#shop") ? 5 : 3); i++) g.insertAdjacentHTML("beforeend", `<div><svg viewBox="0 0 400 130"><use href="#swag"/></svg>${light(0)}${light(1)}<svg class="bow" viewBox="0 0 120 110"><use href="#bow"/></svg></div>`);
   });
   // frost ferns creep up from the corners of the glass
   const fern = (x, y, a, len, depth) => { let d = ""; const steps = Math.max(3, Math.round(len / 13));
@@ -680,7 +680,7 @@ const perch = (paper = 600, floor = 0) => {
   return { x: 24 - $("#flyer").offsetLeft - (1 - s) * .52 * pw(), y: -floor, scale: s };
 };
 /* Beside the menu, standing just above the bar. */
-const menuPerch = () => perch(900, 80 - $("#sill").offsetHeight * .46);
+const menuPerch = () => perch(990, 80 - $("#sill").offsetHeight * .46);
 
 /* The lantern moves out from under the letter, or off the sill on a phone. */
 const lampSpot = () => ({ x: narrow() ? innerWidth : innerWidth * .8 - $("#flyer").offsetLeft - pw() * 1.240 });
@@ -933,6 +933,7 @@ function refuse() {
     .fromTo(no, { rotationY: -90 }, { rotationY: 0, duration: .35, ease: "back.out(1.6)", immediateRender: false });
 }
 function accept(btn) {
+  document.querySelectorAll(".food img").forEach(i => { i.loading = "eager"; });      // the photos are ready before the shop opens
   stampDown(btn, true); showLine(ACCEPTED); say(ACCEPTED); delight();
   onward = gsap.delayedCall(2.800, openMenu);        // time to read the line
 }
@@ -955,18 +956,22 @@ function delight() {
    ===================================================================== */
 function setTable() {
   FOODS.forEach(f => {
-    const li = document.createElement("li"), btn = document.createElement("button"), img = document.createElement("img"), name = document.createElement("b");
+    const li = document.createElement("li"), btn = document.createElement("button"), plate = document.createElement("span"), crop = document.createElement("span"), img = document.createElement("img"), name = document.createElement("b");
     btn.type = "button"; btn.className = "food"; btn.dataset.id = f.id; btn.setAttribute("aria-pressed", false);
     img.loading = "lazy"; img.decoding = "async"; img.width = img.height = 440; img.alt = f.alt; img.src = f.image; name.textContent = f.name;
-    btn.append(img, name);
-    btn.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#waxBlank"/><path d="M36 62 54 80 86 42" fill="none" stroke="#fbf1da" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+    plate.className = "plate"; crop.className = "crop"; crop.append(img); plate.append(crop); btn.append(plate, name);
+    plate.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#waxBlank"/><path d="M36 62 54 80 86 42" fill="none" stroke="#fbf1da" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
     li.append(btn); $("#foods").append(li);
   });
 }
 const chosen = () => FOODS.filter(f => reply.foods.has(f.id)).map(f => f.name);
+/* Romanian puts "de" after the number when its last two digits are 00 or 20 to 99. */
+const countText = n => !n ? "Nimic ales încă" : n === 1 ? "1 bunătate aleasă" : `${n} ${n % 100 > 0 && n % 100 < 20 ? "" : "de "}bunătăți alese`;
 function tally() {
-  const n = reply.foods.size;
-  $("#count").textContent = n ? `Alese: ${n}` : "Nimic ales încă";
+  const n = reply.foods.size, tray = $("#tray"), latest = [...reply.foods].slice(-4).reverse();       // a Set keeps the order of choosing
+  $("#count").textContent = countText(n);
+  tray.replaceChildren(...latest.map(id => { const img = document.createElement("img"); img.alt = ""; img.width = img.height = 440; img.src = FOODS.find(f => f.id === id).image; return img; }));
+  if (n > latest.length) tray.append(`+${n - latest.length}`);
   $("#sealReply").textContent = n ? "Sigilează răspunsul" : "Decide bucătăria";
 }
 $("#foods").addEventListener("click", e => {
@@ -977,30 +982,33 @@ $("#foods").addEventListener("click", e => {
 });
 
 function openMenu() {
-  onward = null; setStep("unfolding"); $("#again").hidden = true; stopIdle(); delete document.body.dataset.ready;
-  menu.hidden = bar.hidden = false; menu.scrollTop = 0;
+  onward = null; setStep("menu"); $("#again").hidden = true; stopIdle(); delete document.body.dataset.ready;      // "menu" at once: a tap counts before everything has settled
+  menu.hidden = bar.hidden = false; menu.scrollTop = 0; menu.focus({ preventScroll: true });
   gsap.set(menu, { visibility: "visible", opacity: 1, y: 0 }); gsap.set(bar, { visibility: "visible", y: 0 });
-  const H = innerHeight, cards = [...document.querySelectorAll("#foods li")];
+  say("Brutăria lui Lois. Alegeți oricâte bunătăți doriți.");
   const tl = gsap.timeline({ id: "menu", onComplete: () => {
-    gsap.set("#foods li,#shop,#awning,#sign>*", { clearProps: "all" });
-    reader.hidden = true; setStep("menu"); idle(); menu.focus({ preventScroll: true });
-    say("Brutăria lui Lois. Alegeți oricâte bunătăți doriți.");
+    gsap.set("#shop,#awning,#dusk,.food", { clearProps: "all" });
+    reader.hidden = true; idle();
   } });
-  // the letter gives way and the shopfront folds up out of it, like a pop-up card
-  tl.call(play, ["paper"], .05)
-    .to(reader, { y: H, duration: .55, ease: "power2.in" }, 0)
-    .fromTo("#shop", { y: H, rotationX: -72 }, { y: 0, duration: .7, ease: "power3.out" }, .25).to("#shop", { rotationX: 0, duration: .75, ease: "back.out(1.25)" }, .4)
-    .fromTo(bar, { yPercent: 100 }, { yPercent: 0, duration: .5, ease: "power3.out" }, .5)
-    .to("#flyer", { ...menuPerch(), duration: .7, ease: "power2.inOut" }, .2).to("#lantern,#glow", { opacity: 0, duration: .3 }, .2)
-    .fromTo("#awning", { opacity: 0 }, { opacity: 1, duration: .05 }, .85).fromTo("#awning", { scaleY: .05 }, { scaleY: 1, duration: .5, ease: "back.out(1.7)" }, .85).call(play, ["bells"], .95)
-    .fromTo("#sign>*", { opacity: 0 }, { opacity: 1, duration: .35, stagger: .1 }, .8);
-  // the bakes set out on the shelves, 1.4 s from first to last
-  cards.forEach((li, i) => tl.fromTo(li, { y: -46, opacity: 0 }, { y: 0, opacity: 1, duration: .36, ease: "back.out(1.6)" }, 1.050 + i * 1.020 / cards.length));
-  if (calm()) { tl.pause(); finish(tl); gsap.fromTo(menu, { opacity: 0 }, { opacity: 1, duration: .25 }); } else main = tl;
+  gsap.set("#shop,#awning,#dusk,.food", { willChange: "transform,opacity" });      // moved by the graphics chip, not repainted; cleared at the end
+  // the letter drops away, the awning settles, the lights warm up and the treats are set out: 1.1 s in all
+  tl.call(play, ["paper"], .02)
+    .to(reader, { y: innerHeight, duration: .35, ease: "power2.in" }, 0)
+    .fromTo(menu, { opacity: 0 }, { opacity: 1, duration: .2 }, 0).fromTo("#shop", { y: 50 }, { y: 0, duration: .45, ease: "power3.out" }, 0)
+    .fromTo(bar, { yPercent: 110 }, { yPercent: 0, duration: .4, ease: "power3.out" }, .1)
+    .to("#flyer", { ...menuPerch(), duration: .6, ease: "power2.inOut" }, .05).to("#lantern,#glow", { opacity: 0, duration: .3 }, .05)
+    .fromTo("#awning", { scaleY: .35 }, { scaleY: 1, duration: .5, ease: "back.out(2)" }, .1).call(play, ["bells"], .3)
+    .fromTo("#dusk", { opacity: 1 }, { opacity: 0, duration: .75, ease: "power1.inOut" }, .2)
+    .fromTo(".food", { y: -16, opacity: 0 }, { y: 0, opacity: 1, duration: .28, ease: "back.out(1.6)", stagger: { amount: .55 } }, .25);
+  main = tl;
+  if (calm()) { tl.pause(); finish(tl); gsap.fromTo(menu, { opacity: 0 }, { opacity: 1, duration: .25 }); }
 }
+/* A guest who moves on while the shop is still opening: take it to its end first. */
+const settleMenu = () => { if (main && main.vars.id === "menu" && main.progress() < 1) finish(main); };
 /* Back to the letter. The chosen dishes stay. */
 function backToLetter() {
   if (step !== "menu") return;
+  settleMenu();
   stopIdle(); setStep("reading"); carry.on = false;
   askSlip(); menu.hidden = bar.hidden = true; reader.hidden = false; $("#again").hidden = false; document.body.dataset.ready = "";
   gsap.set("#stage,#sheet,#rig", { visibility: "hidden" });
@@ -1031,6 +1039,7 @@ function fillReply(dl) {
 }
 
 function sealReply() {
+  settleMenu();
   setStep("sealing"); stopIdle(); delete document.body.dataset.ready; $("#again").hidden = true;
   fillReply(summary.querySelector("dl")); $("#wording").textContent = replyText();
   const leaving = [menu, bar], H = innerHeight;
@@ -1196,10 +1205,9 @@ addEventListener("resize", () => {
   if (innerWidth === seenW && Math.abs(innerHeight - seenH) < 100) return;     // only a browser bar sliding away
   seenW = innerWidth; seenH = innerHeight;
   if (step === "ask" && !carry.on) gsap.set("#rig", restPose());
-  if (step === "unfolding" && main) finish(main);
   if (step === "seal") prepare();
   if (step === "sealing" && main) finish(main);
-  if (step === "menu") gsap.set("#flyer", menuPerch());
+  if (step === "menu") { settleMenu(); gsap.set("#flyer", menuPerch()); }
   if (step === "reading") { gsap.set("#flyer", perch()); gsap.set("#lantern,#glow", lampSpot()); gsap.set("#card", { clearProps: "transform" }); }
   if ((step === "arrival" || step === "opening") && main) finish(main);       // positions were measured for the old size
 });

@@ -17,69 +17,69 @@ const GUESTS = [
     aliases: [],
     rank: "A",
     suit: "spades",
-    message: `[Personal message for Duda]`
+    message: `[Mesaj personal pentru Duda]`
   },
   {
     name: "Sefora",
     aliases: [],
     rank: "7",
     suit: "hearts",
-    message: `[Personal message for Sefora]`
+    message: `[Mesaj personal pentru Sefora]`
   },
   {
     name: "Sara",
     aliases: [],
     rank: "10",
     suit: "diamonds",
-    message: `[Personal message for Sara]`
+    message: `[Mesaj personal pentru Sara]`
   },
   {
     name: "Ioana",
     aliases: [],
     rank: "Q",
     suit: "clubs",
-    message: `[Personal message for Ioana]`
+    message: `[Mesaj personal pentru Ioana]`
   },
   {
     name: "Damaris",
     aliases: [],
     rank: "J",
     suit: "spades",
-    message: `[Personal message for Damaris]`
+    message: `[Mesaj personal pentru Damaris]`
   },
   {
     name: "Elina",
     aliases: [],
     rank: "A",
     suit: "hearts",
-    message: `[Personal message for Elina]`
+    message: `[Mesaj personal pentru Elina]`
   },
   {
     name: "Lois",
     aliases: [],
     rank: "K",
     suit: "diamonds",
-    message: `[Personal message for Lois]`
+    message: `[Mesaj personal pentru Lois]`
   },
   {
     name: "Emily",
     aliases: [],
     rank: "9",
     suit: "clubs",
-    message: `[Personal message for Emily]`
+    message: `[Mesaj personal pentru Emily]`
   },
   {
     name: "Denisa",
     aliases: [],
     rank: "Q",
     suit: "hearts",
-    message: `[Personal message for Denisa]`
+    message: `[Mesaj personal pentru Denisa]`
   },
   {
     name: "David",
     aliases: [],
     rank: "8",
     suit: "spades",
-    message: `[Personal message for David]`
+    message: `[Mesaj personal pentru David]`
   }
 ];
